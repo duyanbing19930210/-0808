@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合成器控制面板</title>
+    <style>
+        :root {
+            --primary-color: #4a2c82;
+            --secondary-color: #6a3cb2;
+            --text-color: #333;
+            --bg-color: #f5f5f5;
+            --panel-bg: white;
+            --control-bg: #f9f9f9;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        h1 {
+            margin: 0;
+            font-size: 2rem;
+        }
+        
+        .container {
+            display: flex;
+            flex: 1;
+            padding: 1rem;
+            gap: 1rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .control-panel {
+            flex: 1;
+            background-color: var(--panel-bg);
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .keyboard-panel {
+            width: 300px;
+            background-color: var(--panel-bg);
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .section {
+            background-color: var(--control-bg);
+            padding: 1rem;
+            border-radius: 6px;
+            border-left: 4px solid var(--primary-color);
+        }
+        
+        .section h2 {
+            margin-top: 0;
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 0.5rem;
+        }
+        
+        .param-group {
+            margin-bottom: 1rem;
+        }
+        
+        .param-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .param-label {
+            width: 120px;
+            font-weight: bold;
+        }
+        
+        .param-value {
+            width: 50px;
+            text-align: right;
+            margin-left: 0.5rem;
+        }
+        
+        .param-slider {
+            flex: 1;
+        }
+        
+        .waveform-selector {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+        }
+        
+        .waveform-option {
+            text-align: center;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+            flex: 1;
+        }
+        
+        .waveform-option:hover, .waveform-option.selected {
+            background-color: #e0d6f0;
+        }
+        
+        .waveform-option img {
+            width: 60px;
+            height: 60px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .preset-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            flex: 1;
+        }
+        
+        button:hover {
+            background-color: var(--secondary-color);
+        }
+        
+        .keyboard {
+            display: flex;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        
+        .key {
+            width: 30px;
+            height: 100px;
+            background-color: white;
+            border: 1px solid #333;
+            margin-right: -1px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+            transition: background-color 0.1s;
+        }
+        
+        .key.black {
+            width: 20px;
+            height: 60px;
+            background-color: #333;
+            color: white;
+            margin-left: -10px;
+            margin-right: -10px;
+            z-index: 1;
+        }
+        
+        .key.active {
+            background-color: #8a6cc8;
+        }
+        
+        .key.black.active {
+            background-color: #5d3d99;
+        }
+        
+        .help-text {
+            font-size: 0.8rem;
+            color: #666;
+            margin-top: 0.5rem;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 1rem;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        /* 波形显示窗口样式 */
+        .waveform-display {
+            width: 100%;
+            height: 150px;
+            background-color: #000;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .waveform-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .waveform-title {
+            color: white;
+            position: absolute;
+            top: 0.5rem;
+            left: 0.5rem;
+            font-size: 0.8rem;
+            z-index: 1;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .keyboard-panel {
+                width: 100%;
+            }
+            
+            .param-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .param-label {
+                width: 100%;
+                margin-bottom: 0.25rem;
+            }
+            
+            .param-slider {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>合成器控制面板</h1>
+    </header>
+    
+    <div class="container">
+        <div class="control-panel">
+            <!-- 振荡器部分 -->
+            <div class="section">
+                <h2>振荡器 (Oscillator)</h2>
+                <div class="waveform-selector">
+                    <div class="waveform-option selected" onclick="selectWaveform('sine')">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Sine_wave.svg/320px-Sine_wave.svg.png" alt="正弦波">
+                        <div>正弦波</div>
+                        <div class="help-text">柔和纯净的音色</div>
+                    </div>
+                    <div class="waveform-option" onclick="selectWaveform('square')">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Square_wave.svg/320px-Square_wave.svg.png" alt="方波">
+                        <div>方波</div>
+                        <div class="help-text">空心的电子音色</div>
+                    </div>
+                    <div class="waveform-option" onclick="selectWaveform('sawtooth')">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Sawtooth_wave.svg/320px-Sawtooth_wave.svg.png" alt="锯齿波">
+                        <div>锯齿波</div>
+                        <div class="help-text">明亮的合成音色</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 滤波器部分 -->
+            <div class="section">
+                <h2>滤波器 (Filter)</h2>
+                <div class="param-group">
+                    <div class="param-row">
+                        <span class="param-label">截止频率</span>
+                        <input type="range" class="param-slider" id="filter-cutoff" min="20" max="20000" value="1000" step="1" oninput="updateFilter()">
+                        <span class="param-value" id="cutoff-value">1000</span>
+                    </div>
+                    <div class="help-text">控制允许通过的高频部分 (Hz)</div>
+                </div>
+                
+                <div class="param-group">
+                    <div class="param-row">
+                        <span class="param-label">共振</span>
+                        <input type="range" class="param-slider" id="filter-resonance" min="0" max="40" value="0" step="1" oninput="updateFilter()">
+                        <span class="param-value" id="resonance-value">0</span>
+                    </div>
+                    <div class="help-text">增强截止频率附近的频率</div>
+                </div>
+            </div>
+            
+            <!-- 包络部分 -->
+            <div class="section">
+                <h2>包络 (ADSR Envelope)</h2>
+                <div class="param-group">
+                    <div class="param-row">
+                        <span class="param-label">起音 (A)</span>
+                        <input type="range" class="param-slider" id="env-attack" min="0" max="2" value="0.1" step="0.01" oninput="updateEnvelope()">
+                        <span class="param-value" id="attack-value">0.1</span>
+                    </div>
+                    <div class="help-text">声音从无声到达最大音量所需时间 (秒)</div>
+                </div>
+                
+                <div class="param-group">
+                    <div class="param-row">
+                        <span class="param-label">衰减 (D)</span>
+                        <input type="range" class="param-slider" id="env-decay" min="0" max="2" value="0.3" step="0.01" oninput="updateEnvelope()">
+                        <span class="param-value" id="decay-value">0.3</span>
+                    </div>
+                    <div class="help-text">从最大音量衰减到保持电平的时间 (秒)</div>
+                </div>
+                
+                <div class="param-group">
+                    <div class="param-row">
+                        <span class="param-label">保持 (S)</span>
+                        <input type="range" class="param-slider" id="env-sustain" min="0" max="1" value="0.5" step="0.01" oninput="updateEnvelope()">
+                        <span class="param-value" id="sustain-value">0.5</span>
+                    </div>
+                    <div class="help-text">按键持续时的音量电平 (0-1)</div>
+                </div>
+                
+                <div class="param-group">
+                    <div class="param-row">
+                        <span class="param-label">释音 (R)</span>
+                        <input type="range" class="param-slider" id="env-release" min="0" max="2" value="0.5" step="0.01" oninput="updateEnvelope()">
+                        <span class="param-value" id="release-value">0.5</span>
+                    </div>
+                    <div class="help-text">释放按键后声音淡出的时间 (秒)</div>
+                </div>
+            </div>
+            
+            <!-- LFO部分 -->
+            <div class="section">
+                <h2>低频振荡器 (LFO)</h2>
+                <div class="param-group">
+                    <div class="param-row">
+                        <span class="param-label">速率</span>
+                        <input type="range" class="param-slider" id="lfo-rate" min="0.1" max="20" value="2" step="0.1" oninput="updateLFO()">
+                        <span class="param-value" id="lfo-rate-value">2</span>
+                    </div>
+                    <div class="help-text">调制速度 (Hz)</div>
+                </div>
+                
+                <div class="param-group">
+                    <div class="param-row">
+                        <span class="param-label">强度</span>
+                        <input type="range" class="param-slider" id="lfo-amount" min="0" max="100" value="0" step="1" oninput="updateLFO()">
+                        <span class="param-value" id="lfo-amount-value">0</span>
+                    </div>
+                    <div class="help-text">调制深度 (0-100%)</div>
+                </div>
+                
+                <div class="param-group">
+                    <label for="lfo-target">调制目标:</label>
+                    <select id="lfo-target" onchange="updateLFO()">
+                        <option value="none">无</option>
+                        <option value="pitch">音高</option>
+                        <option value="filter">滤波器</option>
+                        <option value="volume">音量</option>
+                    </select>
+                    <div class="help-text">选择LFO要调制的参数</div>
+                </div>
+            </div>
+            
+            <!-- 预设部分 -->
+            <div class="section">
+                <h2>预设音色</h2>
+                <div class="preset-buttons">
+                    <button onclick="loadPreset('bass')">贝斯</button>
+                    <button onclick="loadPreset('lead')">主奏</button>
+                    <button onclick="loadPreset('pad')">铺垫</button>
+                    <button onclick="loadPreset('pluck')">弹拨</button>
+                    <button onclick="loadPreset('fx')">特效</button>
+                </div>
+                <div class="help-text">点击加载预设参数组合</div>
+            </div>
+        </div>
+        
+        <div class="keyboard-panel">
+            <h2>键盘控制</h2>
+            <p>点击下方键盘或使用电脑键盘(QWERTY行)试听</p>
+            
+            <!-- 波形显示窗口 -->
+            <div class="waveform-display">
+                <div class="waveform-title">实时波形显示</div>
+                <canvas id="waveform-canvas" class="waveform-canvas"></canvas>
+            </div>
+            
+            <div class="keyboard">
+                <div class="key" data-note="C4" onmousedown="startNote('C4')" onmouseup="stopNote('C4')" onmouseleave="stopNote('C4')">C</div>
+                <div class="key black" data-note="C#4" onmousedown="startNote('C#4')" onmouseup="stopNote('C#4')" onmouseleave="stopNote('C#4')">C#</div>
+                <div class="key" data-note="D4" onmousedown="startNote('D4')" onmouseup="stopNote('D4')" onmouseleave="stopNote('D4')">D</div>
+                <div class="key black" data-note="D#4" onmousedown="startNote('D#4')" onmouseup="stopNote('D#4')" onmouseleave="stopNote('D#4')">D#</div>
+                <div class="key" data-note="E4" onmousedown="startNote('E4')" onmouseup="stopNote('E4')" onmouseleave="stopNote('E4')">E</div>
+                <div class="key" data-note="F4" onmousedown="startNote('F4')" onmouseup="stopNote('F4')" onmouseleave="stopNote('F4')">F</div>
+                <div class="key black" data-note="F#4" onmousedown="startNote('F#4')" onmouseup="stopNote('F#4')" onmouseleave="stopNote('F#4')">F#</div>
+                <div class="key" data-note="G4" onmousedown="startNote('G4')" onmouseup="stopNote('G4')" onmouseleave="stopNote('G4')">G</div>
+                <div class="key black" data-note="G#4" onmousedown="startNote('G#4')" onmouseup="stopNote('G#4')" onmouseleave="stopNote('G#4')">G#</div>
+                <div class="key" data-note="A4" onmousedown="startNote('A4')" onmouseup="stopNote('A4')" onmouseleave="stopNote('A4')">A</div>
+                <div class="key black" data-note="A#4" onmousedown="startNote('A#4')" onmouseup="stopNote('A#4')" onmouseleave="stopNote('A#4')">A#</div>
+                <div class="key" data-note="B4" onmousedown="startNote('B4')" onmouseup="stopNote('B4')" onmouseleave="stopNote('B4')">B</div>
+                <div class="key" data-note="C5" onmousedown="startNote('C5')" onmouseup="stopNote('C5')" onmouseleave="stopNote('C5')">C5</div>
+            </div>
+            
+            <div class="help-text">
+                <p>电脑键盘映射: A(W)S(E)DF(T)G(Y)H(U)J(K)</p>
+                <p>对应音符: C(C#)D(D#)EF(F#)G(G#)A(A#)BC</p>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>合成器控制面板 &copy; 2025 | 使用Web Audio API构建</p>
+    </footer>
+    
+    <script>
+        // 音频上下文和节点
+        let audioContext;
+        let oscillator;
+        let gainNode;
+        let filter;
+        let lfo;
+        let lfoGain;
+        let activeOscillators = {};
+        let currentWaveform = 'sine';
+        let analyser;
+        let waveformCanvas;
+        let waveformCtx;
+        let animationId;
+        let waveformData = new Float32Array(2048);
+        
+        // 初始化音频上下文
+        function initAudio() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            gainNode = audioContext.createGain();
+            filter = audioContext.createBiquadFilter();
+            lfo = audioContext.createOscillator();
+            lfoGain = audioContext.createGain();
+            
+            // 创建分析器用于波形显示
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 2048;
+            
+            // 连接节点
+            gainNode.connect(filter);
+            filter.connect(analyser);
+            analyser.connect(audioContext.destination);
+            
+            // 设置LFO
+            lfo.connect(lfoGain);
+            lfo.start();
+            
+            // 初始化波形显示
+            initWaveformDisplay();
+            
+            // 默认设置
+            updateFilter();
+            updateEnvelope();
+            updateLFO();
+            
+            // 键盘事件监听
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+        }
+        
+        // 初始化波形显示
+        function initWaveformDisplay() {
+            waveformCanvas = document.getElementById('waveform-canvas');
+            waveformCtx = waveformCanvas.getContext('2d');
+            
+            // 设置canvas尺寸
+            const display = document.querySelector('.waveform-display');
+            waveformCanvas.width = display.clientWidth;
+            waveformCanvas.height = display.clientHeight;
+            
+            // 开始动画循环
+            drawWaveform();
+        }
+        
+        // 绘制波形
+        function drawWaveform() {
+            if (!analyser) return;
+            
+            const width = waveformCanvas.width;
+            const height = waveformCanvas.height;
+            
+            // 获取时域数据
+            analyser.getFloatTimeDomainData(waveformData);
+            
+            // 清除画布
+            waveformCtx.clearRect(0, 0, width, height);
+            
+            // 绘制背景
+            waveformCtx.fillStyle = 'rgb(0, 0, 0)';
+            waveformCtx.fillRect(0, 0, width, height);
+            
+            // 设置线条样式
+            waveformCtx.lineWidth = 2;
+            waveformCtx.strokeStyle = '#4a2c82';
+            waveformCtx.beginPath();
+            
+            // 计算每段波形的宽度
+            const sliceWidth = width / analyser.fftSize;
+            let x = 0;
+            
+            for (let i = 0; i < analyser.fftSize; i++) {
+                // 计算y坐标 (将-1到1的波形数据映射到canvas高度)
+                const v = waveformData[i];
+                const y = (0.5 + v / 2) * height;
+                
+                if (i === 0) {
+                    waveformCtx.moveTo(x, y);
+                } else {
+                    waveformCtx.lineTo(x, y);
+                }
+                
+                x += sliceWidth;
+            }
+            
+            // 绘制波形线
+            waveformCtx.stroke();
+            
+            // 继续动画循环
+            animationId = requestAnimationFrame(drawWaveform);
+        }
+        
+        // 播放音符
+        function playNote(note) {
+            if (!audioContext) initAudio();
+            
+            // 如果已经存在相同音符的振荡器，先停止它
+            if (activeOscillators[note]) {
+                stopNote(note);
+            }
+            
+            // 创建振荡器
+            const osc = audioContext.createOscillator();
+            osc.type = currentWaveform;
+            
+            // 设置频率
+            const freq = getNoteFrequency(note);
+            osc.frequency.setValueAtTime(freq, audioContext.currentTime);
+            
+            // 创建包络
+            const env = audioContext.createGain();
+            env.gain.setValueAtTime(0, audioContext.currentTime);
+            
+            // 应用ADSR包络
+            const now = audioContext.currentTime;
+            const attack = parseFloat(document.getElementById('env-attack').value);
+            const decay = parseFloat(document.getElementById('env-decay').value);
+            const sustain = parseFloat(document.getElementById('env-sustain').value);
+            const release = parseFloat(document.getElementById('env-release').value);
+            
+            env.gain.linearRampToValueAtTime(1, now + attack);
+            env.gain.linearRampToValueAtTime(sustain, now + attack + decay);
+            
+            // 连接节点
+            osc.connect(env);
+            env.connect(gainNode);
+            
+            // 存储振荡器以便停止
+            activeOscillators[note] = { oscillator: osc, envelope: env };
+            
+            // 开始播放
+            osc.start();
+            
+            // 高亮键盘
+            highlightKey(note, true);
+        }
+        
+        // 开始音符 (用于鼠标按下)
+        function startNote(note) {
+            playNote(note);
+        }
+        
+        // 停止音符
+        function stopNote(note) {
+            if (activeOscillators[note]) {
+                const { oscillator, envelope } = activeOscillators[note];
+                const now = audioContext.currentTime;
+                const release = parseFloat(document.getElementById('env-release').value);
+                
+                // 应用释音阶段
+                envelope.gain.cancelScheduledValues(now);
+                envelope.gain.setValueAtTime(envelope.gain.value, now);
+                envelope.gain.linearRampToValueAtTime(0, now + release);
+                
+                // 停止振荡器
+                setTimeout(() => {
+                    oscillator.stop();
+                    oscillator.disconnect();
+                    envelope.disconnect();
+                }, release * 1000);
+                
+                delete activeOscillators[note];
+                
+                // 取消高亮键盘
+                highlightKey(note, false);
+            }
+        }
+        
+        // 高亮键盘按键
+        function highlightKey(note, isActive) {
+            const keys = document.querySelectorAll('.key');
+            keys.forEach(key => {
+                if (key.getAttribute('data-note') === note) {
+                    if (isActive) {
+                        key.classList.add('active');
+                    } else {
+                        key.classList.remove('active');
+                    }
+                }
+            });
+        }
+        
+        // 更新滤波器设置
+        function updateFilter() {
+            if (!filter) return;
+            
+            const cutoff = parseFloat(document.getElementById('filter-cutoff').value);
+            const resonance = parseFloat(document.getElementById('filter-resonance').value);
+            
+            filter.frequency.setValueAtTime(cutoff, audioContext.currentTime);
+            filter.Q.setValueAtTime(resonance, audioContext.currentTime);
+            
+            // 更新显示值
+            document.getElementById('cutoff-value').textContent = cutoff;
+            document.getElementById('resonance-value').textContent = resonance;
+        }
+        
+        // 更新包络设置
+        function updateEnvelope() {
+            document.getElementById('attack-value').textContent = document.getElementById('env-attack').value;
+            document.getElementById('decay-value').textContent = document.getElementById('env-decay').value;
+            document.getElementById('sustain-value').textContent = document.getElementById('env-sustain').value;
+            document.getElementById('release-value').textContent = document.getElementById('env-release').value;
+        }
+        
+        // 更新LFO设置
+        function updateLFO() {
+            if (!lfo || !lfoGain) return;
+            
+            const rate = parseFloat(document.getElementById('lfo-rate').value);
+            const amount = parseFloat(document.getElementById('lfo-amount').value) / 100;
+            const target = document.getElementById('lfo-target').value;
+            
+            lfo.frequency.setValueAtTime(rate, audioContext.currentTime);
+            lfoGain.gain.setValueAtTime(amount, audioContext.currentTime);
+            
+            // 断开之前的连接
+            lfoGain.disconnect();
+            
+            // 根据目标连接
+            switch(target) {
+                case 'pitch':
+                    lfoGain.connect(oscillator.frequency);
+                    break;
+                case 'filter':
+                    lfoGain.connect(filter.frequency);
+                    break;
+                case 'volume':
+                    lfoGain.connect(gainNode.gain);
+                    break;
+                default:
+                    // 不连接
+                    break;
+            }
+            
+            // 更新显示值
+            document.getElementById('lfo-rate-value').textContent = rate;
+            document.getElementById('lfo-amount-value').textContent = amount * 100;
+        }
+        
+        // 选择波形
+        function selectWaveform(waveform) {
+            currentWaveform = waveform;
+            
+            // 更新UI
+            const options = document.querySelectorAll('.waveform-option');
+            options.forEach(option => {
+                option.classList.remove('selected');
+            });
+            event.currentTarget.classList.add('selected');
+        }
+        
+        // 加载预设
+        function loadPreset(preset) {
+            switch(preset) {
+                case 'bass':
+                    document.getElementById('env-attack').value = 0.01;
+                    document.getElementById('env-decay').value = 0.2;
+                    document.getElementById('env-sustain').value = 0.3;
+                    document.getElementById('env-release').value = 0.1;
+                    document.getElementById('filter-cutoff').value = 200;
+                    document.getElementById('filter-resonance').value = 10;
+                    document.getElementById('lfo-rate').value = 0.5;
+                    document.getElementById('lfo-amount').value = 10;
+                    document.getElementById('lfo-target').value = 'filter';
+                    selectWaveform('sawtooth');
+                    break;
+                case 'lead':
+                    document.getElementById('env-attack').value = 0.05;
+                    document.getElementById('env-decay').value = 0.3;
+                    document.getElementById('env-sustain').value = 0.7;
+                    document.getElementById('env-release').value = 0.2;
+                    document.getElementById('filter-cutoff').value = 2000;
+                    document.getElementById('filter-resonance').value = 5;
+                    document.getElementById('lfo-rate').value = 5;
+                    document.getElementById('lfo-amount').value = 20;
+                    document.getElementById('lfo-target').value = 'pitch';
+                    selectWaveform('square');
+                    break;
+                case 'pad':
+                    document.getElementById('env-attack').value = 1;
+                    document.getElementById('env-decay').value = 0.5;
+                    document.getElementById('env-sustain').value = 0.8;
+                    document.getElementById('env-release').value = 1.5;
+                    document.getElementById('filter-cutoff').value = 800;
+                    document.getElementById('filter-resonance').value = 2;
+                    document.getElementById('lfo-rate').value = 0.2;
+                    document.getElementById('lfo-amount').value = 30;
+                    document.getElementById('lfo-target').value = 'filter';
+                    selectWaveform('sine');
+                    break;
+                case 'pluck':
+                    document.getElementById('env-attack').value = 0;
+                    document.getElementById('env-decay').value = 0.2;
+                    document.getElementById('env-sustain').value = 0;
+                    document.getElementById('env-release').value = 0.1;
+                    document.getElementById('filter-cutoff').value = 3000;
+                    document.getElementById('filter-resonance').value = 20;
+                    document.getElementById('lfo-rate').value = 0;
+                    document.getElementById('lfo-amount').value = 0;
+                    document.getElementById('lfo-target').value = 'none';
+                    selectWaveform('square');
+                    break;
+                case 'fx':
+                    document.getElementById('env-attack').value = 0.5;
+                    document.getElementById('env-decay').value = 0.3;
+                    document.getElementById('env-sustain').value = 0;
+                    document.getElementById('env-release').value = 0;
+                    document.getElementById('filter-cutoff').value = 5000;
+                    document.getElementById('filter-resonance').value = 30;
+                    document.getElementById('lfo-rate').value = 5;
+                    document.getElementById('lfo-amount').value = 50;
+                    document.getElementById('lfo-target').value = 'filter';
+                    selectWaveform('sawtooth');
+                    break;
+            }
+            
+            // 更新UI和音频参数
+            updateFilter();
+            updateEnvelope();
+            updateLFO();
+        }
+        
+        // 键盘事件处理
+        function handleKeyDown(e) {
+            const keyMap = {
+                'a': 'C4', 'w': 'C#4', 's': 'D4', 'e': 'D#4', 
+                'd': 'E4', 'f': 'F4', 't': 'F#4', 'g': 'G4', 
+                'y': 'G#4', 'h': 'A4', 'u': 'A#4', 'j': 'B4', 
+                'k': 'C5'
+            };
+            
+            const note = keyMap[e.key.toLowerCase()];
+            if (note && !activeOscillators[note]) {
+                playNote(note);
+            }
+        }
+        
+        function handleKeyUp(e) {
+            const keyMap = {
+                'a': 'C4', 'w': 'C#4', 's': 'D4', 'e': 'D#4', 
+                'd': 'E4', 'f': 'F4', 't': 'F#4', 'g': 'G4', 
+                'y': 'G#4', 'h': 'A4', 'u': 'A#4', 'j': 'B4', 
+                'k': 'C5'
+            };
+            
+            const note = keyMap[e.key.toLowerCase()];
+            if (note) {
+                stopNote(note);
+            }
+        }
+        
+        // 简单音符频率映射
+        function getNoteFrequency(note) {
+            const notes = {
+                'C4': 261.63, 'C#4': 277.18, 'D4': 293.66, 'D#4': 311.13,
+                'E4': 329.63, 'F4': 349.23, 'F#4': 369.99, 'G4': 392.00,
+                'G#4': 415.30, 'A4': 440.00, 'A#4': 466.16, 'B4': 493.88,
+                'C5': 523.25
+            };
+            return notes[note] || 440;
+        }
+        
+        // 点击页面任意位置初始化音频 (避免浏览器自动播放策略)
+        document.body.addEventListener('click', function() {
+            if (!audioContext) {
+                initAudio();
+                // 显示提示
+                alert('音频已初始化！现在可以开始使用合成器了。');
+            }
+        }, { once: true });
+        
+        // 窗口大小改变时调整波形显示
+        window.addEventListener('resize', function() {
+            if (waveformCanvas) {
+                const display = document.querySelector('.waveform-display');
+                waveformCanvas.width = display.clientWidth;
+                waveformCanvas.height = display.clientHeight;
+            }
+        });
+    </script>
+</body>
+</html>
